@@ -1,13 +1,15 @@
-import os
-import nixio
 import logging
+import pathlib
 import rlxnix as rlx
 from rlxnix.utils.data_loader import SegmentType
 
+PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+DATA_FILE = PROJECT_ROOT / "data" / "2021-11-11-aa.nix"
+
 
 def test_to_pandas():
-    filename = os.path.join("..", "..", "data", "2021-11-11-aa.nix")
-    if not os.path.exists(filename):
+    filename = DATA_FILE
+    if not filename.exists():
         logging.warning(f"file {filename} not found! Skipping test 'test_data_loader.test_to_pandas'")
         return
     dataset  = rlx.Dataset(filename)
@@ -24,11 +26,11 @@ def test_to_pandas():
 
 
 def test_from_pandas():
-    filename = os.path.join("..", "..", "data", "2021-11-11-aa.nix")
-    dataset  = rlx.Dataset(filename)
-    if not os.path.exists(filename):
+    filename = DATA_FILE
+    if not filename.exists():
         logging.warning(f"file {filename} not found! Skipping test 'test_data_loader.test_to_pandas'")
         return
+    dataset  = rlx.Dataset(filename)
     df = dataset.to_pandas()
     assert len(df) > 0
     dl = rlx.from_pandas(df, 100)
