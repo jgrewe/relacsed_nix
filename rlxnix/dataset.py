@@ -1,5 +1,5 @@
 import nixio
-import os
+import pathlib
 import inspect
 import logging
 import weakref
@@ -60,22 +60,9 @@ class Dataset():
         for r in dataset.repros:
         print(r)
     """
-    def __init__(self, filename) -> None:
+    def __init__(self, filename: str | pathlib.Path) -> None:
         super().__init__()
         self._nixfile = None
-        if not os.path.exists(filename):
-            log.error("rlxnix cannot read file %s, does not exist!" % filename)
-            raise ValueError("RelacsNIX cannot read file %s, does not exist!" % filename)
-        log.info("Dataset: opening nix file %s" % filename)
-        self._filename = filename
-        self._nixfile = nixio.File.open(filename, nixio.FileMode.ReadOnly)
-        weakref.finalize(self._nixfile, self.close)
-        self._block = self._nixfile.blocks[0]
-        if "relacs-nix version" in self._block.metadata:
-            self._relacs_nix_version = self._block.metadata["relacs-nix version"]
-            log.info("Relacs nix version is %s" % self._relacs_nix_version)
-        else:
-            self._relacs_nix_version = 1.0
         self._baseline_data = []
         self._event_traces = TraceList()
         self._data_traces = TraceList()
@@ -84,7 +71,55 @@ class Dataset():
         self._metadata_buffer = MetadataBuffer()
         self._feature_buffer = FeatureBuffer()
 
+        self._check_file(filename)
+        self._filename = filename
+        self._open_file()
+
         self._scan_file()
+
+    def _check_file(self, filename: str | pathlib.Path):
+        """Checks whether the file exists and is accessible. Raises an FileNotFoundError
+         if not.
+
+        Parameters
+        ----------
+        filename : str or pathlib.Path
+            The full filename
+
+        Raises
+        ------
+        FileNotFoundError
+            if the file was not found
+        """
+        filename = pathlib.Path(filename)
+        if not filename.exists():
+            log.error("rlxnix cannot read file %s, does not exist!" % str(filename))
+            raise FileNotFoundError("RelacsNIX cannot read file %s, does not exist!" % str(filename))
+
+        log.info("Dataset: opening nix file %s" % str(filename))
+
+    def _open_file(self):
+        try:
+            nixfile = nixio.File.open(self._filename, nixio.FileMode.ReadOnly)
+        except nixio.exceptions.InvalidFile as exc:
+            raise ValueError(f"File {self._filename} is not a valid nix-flavored hdf5 file!") from exc
+
+        self._nixfile = nixfile
+        weakref.finalize(self._nixfile, self.close)
+        if self._nixfile.is_open():
+            logging.debug("Successfully opened file")
+
+        if len(self._nixfile.blocks) == 0:
+            raise ValueError(f"File {self._filename} does not contain any data!")
+
+        self._block = self._nixfile.blocks[0]
+        if self._block.metadata is None:
+            self._relacs_nix_version = 1.0
+        elif "relacs-nix version" in self._block.metadata:
+            self._relacs_nix_version = self._block.metadata["relacs-nix version"]
+            log.info("Relacs nix version is %s" % self._relacs_nix_version)
+        else:
+            self._relacs_nix_version = 1.0
 
     def _scan_stimuli(self):
         for k in tqdm(self._repro_map.keys(), disable=not(log.root.level == logging.INFO)):
@@ -127,12 +162,12 @@ class Dataset():
 
         for da in self._block.data_arrays:
             is_event_type = any([True if t in da.type else False for t in event_type ])
-            is_continous_type = any([True if t in da.type else False for t in continuous_type])
+            is_continuous_type = any([True if t in da.type else False for t in continuous_type])
 
             if is_event_type:
                 self._event_traces.append(DataTrace(da, self._relacs_nix_version))
                 self._trace_map[self.event_traces[-1].name] = self._event_traces[-1]
-            elif is_continous_type:
+            elif is_continuous_type:
                 self._data_traces.append(DataTrace(da, self._relacs_nix_version))
                 self._trace_map[self.data_traces[-1].name] = self._data_traces[-1]
             else:
@@ -184,7 +219,7 @@ class Dataset():
     def repro_runs(self, repro_name=None, exact=False) -> list:
         """Returns the RePro class instances providing access to data and metadata of the repro runs.
 
-        Paramters
+        Parameters
         ---------
             repro_name : str, optional
                 The name of the desired RePro run. If not given, all repro runs are returned. Defaults to None.
@@ -293,7 +328,7 @@ class Dataset():
         str
             The full filename
         """
-        return self._filename
+        return str(self._filename)
 
     @property
     def nix_file(self) -> nixio.File:
@@ -388,11 +423,12 @@ class Dataset():
 
     def __str__(self) -> str:
         info = "{n:s}\n\tlocation: {l:s}\n\trecording data: {rd:s}\n\tfile size {s:.2f} MB"
-        return info.format(**{"n": self.name.split(os.sep)[-1],
-                              "l": os.sep.join(self.name.split(os.sep)[:-1]),
+
+        return info.format(**{"n": self.name,
+                              "l": str(self._filename.parent.absolute()),
                               "rd": self.recording_date,
-                              "s": os.path.getsize(self._filename)/1e+6})
+                              "s": self._filename.stat().st_size/1e+6})
 
     def __repr__(self) -> str:
-        repr = "Dataset object for file {name:s} at {id}"
-        return repr.format(name=self.name, id=hex(id(self)))
+        r = "Dataset object for file {name:s} at {id}"
+        return r.format(name=self.name, id=hex(id(self)))
