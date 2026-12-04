@@ -1,12 +1,10 @@
-import logging
-import os
-from enum import Enum
-from typing import Optional, Tuple
-
 import nixio
+import logging
+import pathlib
 import numpy as np
 import pandas as pd
-from IPython import embed
+from enum import Enum
+from typing import Optional, Tuple
 
 from .mappings import DataType, type_map
 from .util import convert_path
@@ -94,7 +92,10 @@ class DataLink(object):
         self._stop_time = stop_time
         if self._stop_time <= self._start_time:
             log.error(
-                f"DataLink: trying to create a DataLink to a {self._segment_type:s} with the stop time {self._stop_time} less or equal to the {self._start_time}!"
+                "DataLink: trying to create a DataLink to a %s with the stop time %s less or equal to the %s!",
+                self._segment_type,
+                self._stop_time,
+                self._start_time,
             )
             raise ValueError(
                 f"DataLink: trying to create a DataLink to a {self._segment_type:s} with the stop time {self._stop_time} less or equal to the {self._start_time}!"
@@ -245,9 +246,13 @@ def from_pandas(
 def load_data_segment(
     data_link: DataLink, trace_name: str, before=0.0, after=0.0, data_location="."
 ) -> Tuple[np.ndarray, Optional[np.ndarray]]:
-    """Loads the data specified from the DataLink (link to a stimulus or repro run segment) and the trace name. Optionally one can ask to return more data by specifying a before and/or after time. If these are invalid (because there was no data recorded before or after the respective segment) they will be reset to zero or the maximal possible values.
+    """Loads the data specified from the DataLink (link to a stimulus or repro run segment)
+    and the trace name. Optionally one can ask to return more data by specifying a before
+    and/or after time. If these are invalid (because there was no data recorded before or after the
+    respective segment) they will be reset to zero or the maximal possible values.
 
-    The DataLink object contains only the name of the dataset not its location of the hard drive. The data location must be specified, if the dataset is not located in the present directory.
+    The DataLink object contains only the name of the dataset not its location of the hard drive. 
+    The data location must be specified, if the dataset is not located in the present directory.
 
     Parameters
     ----------
@@ -270,10 +275,10 @@ def load_data_segment(
         The respective time axis if the data trace is continuous data trace, None, otherwise.
     """
     converted_path = convert_path(data_link.dataset_name)
-    filename = converted_path.split(os.sep)[-1]
-    converted_path = os.sep.join((data_location, filename))
+    filename = converted_path.name
+    converted_path = data_location / filename
 
-    if not os.path.exists(converted_path):
+    if not converted_path.exists():
         log.error(f"Nix file {filename} could not be read from path {converted_path}!")
         return None, None
 

@@ -1,6 +1,6 @@
 import json
 import logging
-import os
+import pathlib
 
 import numpy as np
 import pandas as pd
@@ -57,12 +57,12 @@ def is_windows_path(path):
 def convert_path(path):
     converted = ""
     if is_windows_path(path):
-        if os.sep == "/":  # unix like
+        if pathlib.os.sep == "/":  # unix like
             converted = path.replace("\\", "/")
         else:
             converted = path
     else:
-        if os.sep == "\\":
+        if pathlib.os.sep == "\\":
             converted = path.replace("/", "\\")
         else:
             converted = path

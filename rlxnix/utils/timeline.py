@@ -1,9 +1,8 @@
 import logging
-from enum import Enum
-
-import matplotlib.pyplot as plt
 import numpy as np
-from IPython import embed
+import matplotlib.pyplot as plt
+
+from enum import Enum
 
 from ..utils.mappings import DataType, tag_start_and_extent, type_map
 
@@ -11,7 +10,7 @@ log = logging.getLogger(__name__)
 
 
 class IntervalMode(Enum):
-    """The IntervalMode defines how Timeline will search for respros.
+    """The IntervalMode defines how Timeline will search for repros.
 
     IntervalMode.Within: to find ReproRuns that start and end within the given interval
     IntervalMode.Embracing: to find ReproRuns that embrace the given time interval. That is, the time interval must be within the ReproRun start and end.
@@ -21,7 +20,7 @@ class IntervalMode(Enum):
     Embracing = 2
 
 
-class Timeline(object):
+class Timeline():
     """
     Class that represents the timeline of the dataset. It contains the start and end times of all repro Runs and all stimulus outputs stored in the recording.
     """
@@ -71,7 +70,10 @@ class Timeline(object):
             is_stimulus_type = any([True if t in mt.type else False for t in stimulus_type])
             if not is_stimulus_type:
                 log.warning(
-                    f"MultiTag type {mt.type} of mt {mt.name} does not match {stimulus_type}"
+                    "MultiTag type %s of mt %s does not match %s",
+                    mt.type,
+                    mt.name,
+                    stimulus_type,
                 )
                 continue
             for i in range(mt.positions.shape[0]):
@@ -204,10 +206,10 @@ class Timeline(object):
                 repro_annotation.set_x(20)
                 repro_annotation.set_ha("left")
             repro_annotation.xy = pos
-            text = "{name:s}\n{start:.4f}s to {end:.4f}s".format(
-                name=self._repro_names[bar_index],
-                start=self._repro_start_times[bar_index],
-                end=self._repro_stop_times[bar_index],
+            text = (
+                f"{self._repro_names[bar_index]}\n"
+                f"{self._repro_start_times[bar_index]:.4f}s to "
+                f"{self._repro_stop_times[bar_index]:.4f}s"
             )
             repro_annotation.set_text(text)
             repro_annotation.get_bbox_patch().set_facecolor(None)
