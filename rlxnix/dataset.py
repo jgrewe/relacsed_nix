@@ -44,8 +44,9 @@ def scan_plugins():
 repro_class_map = scan_plugins()
 
 
-class Dataset(object):
-    """Class that represents the content of a single NIX file. All access works file attached, that is, the nix file is kept open as long as Dataset instance exists or until it was explicitely closed. 
+class Dataset():
+    """Class that represents the content of a single NIX file. All access works file attached,
+    that is, the nix file is kept open as long as Dataset instance exists or until it was explicitly closed.
     Once the file is closed all access to the data will no longer be possible.
 
     .. code-block:: python
@@ -65,14 +66,14 @@ class Dataset(object):
         if not os.path.exists(filename):
             log.error("rlxnix cannot read file %s, does not exist!" % filename)
             raise ValueError("RelacsNIX cannot read file %s, does not exist!" % filename)
-        log.info(f"Dataset: opening nix file {filename}")
+        log.info("Dataset: opening nix file %s" % filename)
         self._filename = filename
         self._nixfile = nixio.File.open(filename, nixio.FileMode.ReadOnly)
         weakref.finalize(self._nixfile, self.close)
         self._block = self._nixfile.blocks[0]
         if "relacs-nix version" in self._block.metadata:
             self._relacs_nix_version = self._block.metadata["relacs-nix version"]
-            log.info(f"Relacs nix version is {self._relacs_nix_version}")
+            log.info("Relacs nix version is %s" % self._relacs_nix_version)
         else:
             self._relacs_nix_version = 1.0
         self._baseline_data = []
@@ -93,7 +94,7 @@ class Dataset(object):
             stimulus_names, stimulus_indices, stimulus_starts, stimulus_stops = self._timeline.find_stimuli(stimulus_start, stimulus_stop)
             for name, index, start, stop in zip(stimulus_names, stimulus_indices, stimulus_starts, stimulus_stops):
                 if start >= stop:
-                    log.info(f"Dataset: not creating stimulus for stimulus {name} because start time ({start}) is >= stop time ({stop})!")
+                    log.info("Dataset: not creating stimulus for stimulus %s because start time (%.3f) is >= stop time (%.3f)!" % (name, start, stop))
                     continue
                 mt = self._block.multi_tags[name]
                 next_stimulus_start = self._timeline.next_stimulus_start(stop)
@@ -138,11 +139,11 @@ class Dataset(object):
                 continue
 
     def _scan_file(self):
-        log.info(f"Scanning file {self.name}")
+        log.info("Scanning file %s" % self.name)
         self._scan_traces()
         log.info("Searching repro runs...")
         self._scan_repros()
-        log.info(f"Creating timeline ...")
+        log.info("Creating timeline ...")
         self._timeline = Timeline(self.name, self._repro_map, self._block.multi_tags, self._relacs_nix_version)
         log.info("Sorting stimuli...")
         self._scan_stimuli()
@@ -196,7 +197,7 @@ class Dataset(object):
             List of RePro class instances that match the repro_name. If repro_name is not given, all repro runs are returned. May be empty.
         """
         def not_found_error(name, exact):
-            log.debug(f"No repro run with the name {name} found with exact={exact}")
+            log.debug("No repro run with the name %s found with exact = %s" % (name, exact))
 
         matches = []
         if not repro_name:
@@ -261,7 +262,7 @@ class Dataset(object):
             matches.extend([s for s in r if filter_func(s)])
 
         return matches
-        
+
     def close(self):
         """Close the nix file, if open. Note: Once the file is closed accessing the data via one of the repro run classes will not work!
         """
