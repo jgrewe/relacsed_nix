@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-# Copyright © 2021, Neuroethology Lab Uni Tuebingen
+# Copyright © 2021-2026, Neuroethology Lab Uni Tuebingen
 #
 # All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted under the terms of the BSD License. See
 # LICENSE file in the root of the Project.
-import os
 import json
+import pathlib
 
-here = os.path.dirname(__file__)
+here = pathlib.Path(__file__).parent
 
-with open(os.path.join(here, "info.json"), encoding="utf-8") as infofile:
+with open(here / "info.json", encoding="utf-8") as infofile:
     infodict = json.load(infofile)
 
 NAME = infodict["NAME"]
